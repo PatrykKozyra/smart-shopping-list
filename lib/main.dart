@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'screens/lists_history_screen.dart';
 import 'services/database_service.dart';
 import 'services/preferences_service.dart';
+import 'services/notification_service.dart';
 import 'providers/shopping_provider.dart';
 import 'providers/lists_provider.dart';
 import 'providers/theme_provider.dart';
@@ -13,6 +14,7 @@ void main() async {
   // Initialize services
   await DatabaseService.instance.init();
   await PreferencesService.instance.init();
+  await NotificationService.instance.initialize();
   
   // Initialize theme provider
   final themeProvider = ThemeProvider();

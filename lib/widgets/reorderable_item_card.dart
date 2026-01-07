@@ -6,15 +6,44 @@ import '../models/category.dart';
 import '../providers/shopping_provider.dart';
 import '../providers/lists_provider.dart';
 
-class ItemCard extends StatelessWidget {
+class ReorderableItemCard extends StatelessWidget {
   final ShoppingItem item;
+  final int index;
 
-  const ItemCard({super.key, required this.item});
+  const ReorderableItemCard({
+    super.key,
+    required this.item,
+    required this.index,
+  });
 
   Future<void> _toggleChecked(BuildContext context) async {
     HapticFeedback.lightImpact();
-    await context.read<ShoppingProvider>().toggleComplete(item);
+    final shoppingProvider = context.read<ShoppingProvider>();
+    final wasCompleted = item.isCompleted;
+    await shoppingProvider.toggleComplete(item, showUndo: true);
     context.read<ListsProvider>().refreshCurrentList();
+    
+    // Show undo snackbar
+    if (context.mounted && shoppingProvider.canUndo) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            wasCompleted 
+                ? 'Item unchecked' 
+                : 'Item checked',
+          ),
+          action: SnackBarAction(
+            label: 'UNDO',
+            textColor: Colors.white,
+            onPressed: () async {
+              await shoppingProvider.undoLastToggle();
+              context.read<ListsProvider>().refreshCurrentList();
+            },
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   @override
@@ -23,6 +52,7 @@ class ItemCard extends StatelessWidget {
     final theme = Theme.of(context);
     
     return Card(
+      key: ValueKey(item.id),
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -44,9 +74,19 @@ class ItemCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Row(
             children: [
+              // Drag handle
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 8),
+                child: Icon(
+                  Icons.drag_handle,
+                  color: theme.colorScheme.onSurface.withOpacity(0.3),
+                  size: 20,
+                ),
+              ),
+              
               // Checkbox
               Padding(
-                padding: const EdgeInsets.only(left: 8, right: 12),
+                padding: const EdgeInsets.only(right: 12),
                 child: Checkbox(
                   value: isChecked,
                   onChanged: (value) => _toggleChecked(context),
@@ -64,18 +104,50 @@ class ItemCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Item name
-                      Text(
-                        item.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          decoration: isChecked ? TextDecoration.lineThrough : null,
-                          color: isChecked 
-                              ? theme.colorScheme.onSurface.withOpacity(0.5)
-                              : theme.colorScheme.onSurface,
-                          fontWeight: isChecked ? FontWeight.normal : FontWeight.w600,
-                          fontSize: 16,
-                          height: 1.3,
-                        ),
+                      // Item name with favorite star
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                decoration: isChecked ? TextDecoration.lineThrough : null,
+                                color: isChecked 
+                                    ? theme.colorScheme.onSurface.withOpacity(0.5)
+                                    : theme.colorScheme.onSurface,
+                                fontWeight: isChecked ? FontWeight.normal : FontWeight.w600,
+                                fontSize: 16,
+                                height: 1.3,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          // Favorite star
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () async {
+                                HapticFeedback.selectionClick();
+                                final updated = item.copyWith(isFavorite: !item.isFavorite);
+                                await context.read<ShoppingProvider>().updateItem(updated);
+                                context.read<ListsProvider>().refreshCurrentList();
+                              },
+                              borderRadius: BorderRadius.circular(20),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  item.isFavorite ? Icons.star : Icons.star_border,
+                                  size: 20,
+                                  color: item.isFavorite 
+                                      ? Colors.amber 
+                                      : theme.colorScheme.onSurface.withOpacity(0.4),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       

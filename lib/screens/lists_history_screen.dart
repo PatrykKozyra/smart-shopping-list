@@ -7,6 +7,7 @@ import '../providers/theme_provider.dart';
 import '../models/shopping_list.dart';
 import 'create_list_screen.dart';
 import 'list_details_screen.dart';
+import 'statistics_screen.dart';
 
 class ListsHistoryScreen extends StatefulWidget {
   const ListsHistoryScreen({super.key});
@@ -32,6 +33,18 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
         centerTitle: true,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.analytics),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const StatisticsScreen(),
+                ),
+              );
+            },
+            tooltip: 'Statistics & Insights',
+          ),
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
               return IconButton(
@@ -150,12 +163,49 @@ class _ListCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      list.name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          list.name,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (list.isScheduled && list.scheduledDate != null) ...[
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.schedule,
+                                  size: 14,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Scheduled: ${dateFormat.format(list.scheduledDate!)} at ${timeFormat.format(list.scheduledDate!)}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   PopupMenuButton(
@@ -314,6 +364,5 @@ class _ListCard extends StatelessWidget {
         );
       }
     }
-  }
   }
 }

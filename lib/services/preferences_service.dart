@@ -17,4 +17,12 @@ class PreferencesService {
   Future<void> setLastUsedCategory(String categoryId) async {
     await _prefs?.setString('last_used_category', categoryId);
   }
+
+  bool? getAutoMoveCheckedItems() {
+    return _prefs?.getBool('auto_move_checked_items');
+  }
+
+  Future<void> setAutoMoveCheckedItems(bool value) async {
+    await _prefs?.setBool('auto_move_checked_items', value);
+  }
 }

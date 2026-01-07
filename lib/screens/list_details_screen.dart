@@ -5,9 +5,10 @@ import '../providers/lists_provider.dart';
 import '../providers/theme_provider.dart';
 import '../models/shopping_item.dart';
 import '../models/category.dart';
-import '../widgets/item_card.dart';
 import '../widgets/fast_add_item_sheet.dart';
 import '../widgets/shopping_summary.dart';
+import '../widgets/category_section.dart';
+import '../services/preferences_service.dart';
 
 class ListDetailsScreen extends StatefulWidget {
   final int listId;
@@ -87,6 +88,21 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                     onTap: () => _showEditListDialog(context, list),
                   ),
                   PopupMenuItem(
+                    child: Consumer<ShoppingProvider>(
+                      builder: (context, shoppingProvider, child) {
+                        final autoMove = shoppingProvider.autoMoveCheckedItems;
+                        return Row(
+                          children: [
+                            Icon(autoMove ? Icons.check_box : Icons.check_box_outline_blank),
+                            const SizedBox(width: 8),
+                            const Text('Auto-move checked items'),
+                          ],
+                        );
+                      },
+                    ),
+                    onTap: () => _toggleAutoMove(context),
+                  ),
+                  PopupMenuItem(
                     child: const Row(
                       children: [
                         Icon(Icons.delete, color: Colors.red),
@@ -147,7 +163,7 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
             );
           }
 
-          // Group items by category
+          // Group items by category and sort
           final Map<String, List<ShoppingItem>> itemsByCategory = {};
           for (var item in shoppingProvider.items) {
             final categoryId = item.categoryId;
@@ -157,72 +173,36 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
             itemsByCategory[categoryId]!.add(item);
           }
 
+          // Sort items within each category by orderIndex
+          for (var categoryId in itemsByCategory.keys) {
+            itemsByCategory[categoryId]!.sort((a, b) {
+              // If auto-move enabled, unchecked items first
+              if (shoppingProvider.autoMoveCheckedItems) {
+                if (a.isCompleted != b.isCompleted) {
+                  return a.isCompleted ? 1 : -1;
+                }
+              }
+              // Then by orderIndex
+              return a.orderIndex.compareTo(b.orderIndex);
+            });
+          }
+
           // Build list grouped by category in the predefined order
           final List<Widget> widgets = [];
-          final theme = Theme.of(context);
           
           for (var category in Categories.all) {
             final categoryItems = itemsByCategory[category.id] ?? [];
             if (categoryItems.isNotEmpty) {
-              // Category header with visual separation
               widgets.add(
-                Container(
-                  margin: const EdgeInsets.only(top: 24, bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer.withOpacity(0.3),
-                    border: Border(
-                      left: BorderSide(
-                        color: theme.colorScheme.primary,
-                        width: 4,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          category.name,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontSize: 16,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${categoryItems.length}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: CategorySection(
+                    category: category,
+                    items: categoryItems,
+                    isExpanded: true, // Default expanded
                   ),
                 ),
               );
-              
-              // Items in category
-              for (var item in categoryItems) {
-                widgets.add(
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: ItemCard(item: item),
-                  ),
-                );
-              }
             }
           }
 
@@ -304,6 +284,16 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
     });
   }
 
+  void _toggleAutoMove(BuildContext context) async {
+    final shoppingProvider = context.read<ShoppingProvider>();
+    final currentValue = shoppingProvider.autoMoveCheckedItems;
+    await PreferencesService.instance.setAutoMoveCheckedItems(!currentValue);
+    // Reload items to re-sort
+    if (shoppingProvider.currentListId != null) {
+      await shoppingProvider.loadItems(shoppingProvider.currentListId!);
+    }
+  }
+
   void _showDeleteListDialog(BuildContext context, list) {
     Future.delayed(const Duration(milliseconds: 100), () {
       showDialog(
@@ -342,10 +332,10 @@ class _StickySummaryDelegate extends SliverPersistentHeaderDelegate {
   _StickySummaryDelegate({required this.child});
 
   @override
-  double get minExtent => 100;
+  double get minExtent => 120;
 
   @override
-  double get maxExtent => 100;
+  double get maxExtent => 120;
 
   @override
   Widget build(

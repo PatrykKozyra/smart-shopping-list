@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../providers/shopping_provider.dart';
 import '../providers/lists_provider.dart';
 import '../models/category.dart';
@@ -18,8 +19,11 @@ class FastAddItemSheet extends StatefulWidget {
 
 class _FastAddItemSheetState extends State<FastAddItemSheet> {
   final _nameController = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
   String _selectedCategoryId = Categories.INNE.id;
   bool _isAdding = false;
+  bool _isListening = false;
+  bool _speechAvailable = false;
   List<String> _suggestions = [];
   bool _isLoadingSuggestions = false;
   Timer? _debounceTimer;
@@ -30,6 +34,70 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
     _nameController.addListener(_onTextChanged);
     _loadLastUsedCategory();
     _loadInitialSuggestions();
+    _initializeSpeech();
+  }
+
+  Future<void> _initializeSpeech() async {
+    final available = await _speech.initialize(
+      onError: (error) {
+        debugPrint('Speech recognition error: $error');
+        if (mounted) {
+          setState(() {
+            _isListening = false;
+            _speechAvailable = false;
+          });
+        }
+      },
+      onStatus: (status) {
+        if (mounted) {
+          setState(() {
+            _isListening = status == 'listening';
+          });
+        }
+      },
+    );
+    if (mounted) {
+      setState(() {
+        _speechAvailable = available;
+      });
+    }
+  }
+
+  Future<void> _startListening() async {
+    if (!_speechAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Speech recognition not available'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    HapticFeedback.mediumImpact();
+    await _speech.listen(
+      onResult: (result) {
+        if (result.finalResult) {
+          setState(() {
+            _nameController.text = result.recognizedWords;
+            _isListening = false;
+          });
+          HapticFeedback.mediumImpact();
+        }
+      },
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 3),
+      localeId: 'pl_PL', // Polish locale for better recognition
+      cancelOnError: true,
+      partialResults: true,
+    );
+  }
+
+  Future<void> _stopListening() async {
+    await _speech.stop();
+    setState(() {
+      _isListening = false;
+    });
   }
 
   void _onTextChanged() {
@@ -142,6 +210,7 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _speech.stop();
     _nameController.removeListener(_onTextChanged);
     _nameController.dispose();
     super.dispose();
@@ -202,6 +271,18 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
                 horizontal: 16,
                 vertical: 16,
               ),
+              prefixIcon: _speechAvailable
+                  ? IconButton(
+                      icon: Icon(
+                        _isListening ? Icons.mic : Icons.mic_none,
+                        color: _isListening 
+                            ? Colors.red 
+                            : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      ),
+                      onPressed: _isListening ? _stopListening : _startListening,
+                      tooltip: _isListening ? 'Stop listening' : 'Voice input',
+                    )
+                  : null,
               suffixIcon: _nameController.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
@@ -215,8 +296,29 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _addItem(),
-            enabled: !_isAdding,
+            enabled: !_isAdding && !_isListening,
           ),
+          if (_isListening)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.mic,
+                    color: Colors.red,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Listening...',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.red,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           
           // Suggestions
           if (_suggestions.isNotEmpty)

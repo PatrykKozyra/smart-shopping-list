@@ -7,13 +7,17 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import 'package:shopping_app/main.dart';
+import 'package:shopping_app/providers/theme_provider.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+    final themeProvider = ThemeProvider();
+    await themeProvider.initialize();
+    await tester.pumpWidget(ShoppingApp(themeProvider: themeProvider));
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);

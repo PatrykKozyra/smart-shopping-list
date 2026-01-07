@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/shopping_list.dart';
 import '../services/database_service.dart';
+import '../services/notification_service.dart';
 
 class ListsProvider with ChangeNotifier {
   List<ShoppingList> _lists = [];
@@ -29,8 +30,8 @@ class ListsProvider with ChangeNotifier {
     }
   }
 
-  Future<void> createList(String name) async {
-    final list = ShoppingList(name: name);
+  Future<void> createList(String name, {DateTime? scheduledDate}) async {
+    final list = ShoppingList(name: name, scheduledDate: scheduledDate);
     final id = await DatabaseService.instance.insertList(list);
     final newList = list.copyWith(id: id);
     _lists.insert(0, newList);
@@ -51,6 +52,9 @@ class ListsProvider with ChangeNotifier {
   }
 
   Future<void> deleteList(int id) async {
+    // Cancel notification if scheduled
+    await NotificationService.instance.cancelNotification(id);
+    
     await DatabaseService.instance.deleteList(id);
     _lists.removeWhere((list) => list.id == id);
     if (_currentList?.id == id) {

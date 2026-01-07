@@ -21,6 +21,13 @@ dependencies:
   
   # UI/Formatting
   intl: ^0.18.1
+  
+  # Voice Input
+  speech_to_text: ^7.0.0
+  
+  # Notifications
+  flutter_local_notifications: ^17.2.2
+  timezone: ^0.9.4
 
 dev_dependencies:
   flutter_test:

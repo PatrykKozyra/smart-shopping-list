@@ -21,7 +21,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 6,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -33,7 +33,8 @@ class DatabaseService {
       CREATE TABLE shopping_lists (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        createdAt INTEGER NOT NULL
+        createdAt INTEGER NOT NULL,
+        scheduledDate INTEGER
       )
     ''');
 
@@ -45,7 +46,9 @@ class DatabaseService {
         name TEXT NOT NULL,
         quantity INTEGER NOT NULL DEFAULT 1,
         isCompleted INTEGER NOT NULL DEFAULT 0,
+        isFavorite INTEGER NOT NULL DEFAULT 0,
         categoryId TEXT NOT NULL DEFAULT 'inne',
+        orderIndex INTEGER NOT NULL DEFAULT 0,
         createdAt INTEGER NOT NULL,
         FOREIGN KEY (listId) REFERENCES shopping_lists(id) ON DELETE CASCADE
       )
@@ -104,6 +107,42 @@ class DatabaseService {
       // Step 5: Create index
       await db.execute('''
         CREATE INDEX idx_items_listId ON shopping_items(listId)
+      ''');
+    }
+
+    if (oldVersion < 4) {
+      // Migration from version 3 to 4: Add orderIndex
+      await db.execute('''
+        ALTER TABLE shopping_items 
+        ADD COLUMN orderIndex INTEGER DEFAULT 0
+      ''');
+      // Set orderIndex based on createdAt for existing items
+      await db.execute('''
+        UPDATE shopping_items 
+        SET orderIndex = (
+          SELECT COUNT(*) 
+          FROM shopping_items s2 
+          WHERE s2.listId = shopping_items.listId 
+          AND s2.categoryId = shopping_items.categoryId
+          AND (s2.createdAt < shopping_items.createdAt 
+               OR (s2.createdAt = shopping_items.createdAt AND s2.id < shopping_items.id))
+        )
+      ''');
+    }
+
+    if (oldVersion < 5) {
+      // Migration from version 4 to 5: Add isFavorite
+      await db.execute('''
+        ALTER TABLE shopping_items 
+        ADD COLUMN isFavorite INTEGER DEFAULT 0
+      ''');
+    }
+
+    if (oldVersion < 6) {
+      // Migration from version 5 to 6: Add scheduledDate
+      await db.execute('''
+        ALTER TABLE shopping_lists 
+        ADD COLUMN scheduledDate INTEGER
       ''');
     }
   }
@@ -169,7 +208,7 @@ class DatabaseService {
       'shopping_items',
       where: 'listId = ?',
       whereArgs: [listId],
-      orderBy: 'createdAt DESC',
+      orderBy: 'categoryId, orderIndex, createdAt',
     );
     return maps.map((map) => ShoppingItem.fromMap(map)).toList();
   }
@@ -224,8 +263,6 @@ class DatabaseService {
   }
 
   Future<int> duplicateList(int sourceListId, String newListName) async {
-    final db = await database;
-    
     // Get source list with items
     final sourceList = await getListWithItems(sourceListId);
     
@@ -274,6 +311,88 @@ class DatabaseService {
       ''', [searchQuery, limit]);
       return maps.map((map) => map['name'] as String).toList();
     }
+  }
+
+  Future<void> updateItemOrder(int itemId, int newOrderIndex) async {
+    final db = await database;
+    await db.update(
+      'shopping_items',
+      {'orderIndex': newOrderIndex},
+      where: 'id = ?',
+      whereArgs: [itemId],
+    );
+  }
+
+  Future<void> updateItemsOrder(List<ShoppingItem> items) async {
+    final db = await database;
+    final batch = db.batch();
+    for (var item in items) {
+      batch.update(
+        'shopping_items',
+        {'orderIndex': item.orderIndex},
+        where: 'id = ?',
+        whereArgs: [item.id],
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  // ========== Statistics ==========
+
+  Future<List<Map<String, dynamic>>> getMostBoughtItems({int limit = 10}) async {
+    final db = await database;
+    final maps = await db.rawQuery('''
+      SELECT 
+        name,
+        COUNT(*) as count,
+        SUM(quantity) as totalQuantity
+      FROM shopping_items
+      GROUP BY LOWER(TRIM(name))
+      ORDER BY count DESC, totalQuantity DESC
+      LIMIT ?
+    ''', [limit]);
+    return maps;
+  }
+
+  Future<int> getTotalListsCount() async {
+    final db = await database;
+    final result = await db.rawQuery('SELECT COUNT(*) as count FROM shopping_lists');
+    return result.first['count'] as int;
+  }
+
+  Future<int> getTotalItemsCount() async {
+    final db = await database;
+    final result = await db.rawQuery('SELECT COUNT(*) as count FROM shopping_items');
+    return result.first['count'] as int;
+  }
+
+  Future<double> getAverageListSize() async {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT 
+        AVG(item_count) as avg
+      FROM (
+        SELECT listId, COUNT(*) as item_count
+        FROM shopping_items
+        GROUP BY listId
+      )
+    ''');
+    final avg = result.first['avg'];
+    return avg != null ? (avg as num).toDouble() : 0.0;
+  }
+
+  Future<List<Map<String, dynamic>>> getShoppingFrequency() async {
+    final db = await database;
+    final maps = await db.rawQuery('''
+      SELECT 
+        DATE(createdAt / 1000, 'unixepoch') as date,
+        COUNT(*) as count
+      FROM shopping_lists
+      GROUP BY DATE(createdAt / 1000, 'unixepoch')
+      ORDER BY date DESC
+      LIMIT 30
+    ''');
+    return maps;
   }
 
   Future<void> init() async {
