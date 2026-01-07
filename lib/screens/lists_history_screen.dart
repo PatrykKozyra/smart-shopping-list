@@ -5,6 +5,7 @@ import '../providers/lists_provider.dart';
 import '../providers/shopping_provider.dart';
 import '../providers/theme_provider.dart';
 import '../models/shopping_list.dart';
+import '../services/notification_service.dart';
 import 'create_list_screen.dart';
 import 'list_details_screen.dart';
 import 'statistics_screen.dart';
@@ -221,6 +222,16 @@ class _ListCard extends StatelessWidget {
                         ),
                         onTap: () => _duplicateList(context, list),
                       ),
+                      PopupMenuItem(
+                        child: const Row(
+                          children: [
+                            Icon(Icons.delete, color: Colors.red),
+                            SizedBox(width: 8),
+                            Text('Delete List', style: TextStyle(color: Colors.red)),
+                          ],
+                        ),
+                        onTap: () => _showDeleteListDialog(context, list),
+                      ),
                     ],
                   ),
                   if (list.isCompleted)
@@ -311,6 +322,64 @@ class _ListCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _showDeleteListDialog(BuildContext context, ShoppingList list) {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Delete Shopping List'),
+          content: Text(
+            'Are you sure you want to delete "${list.name}"?\n\n'
+            'This action cannot be undone. All items in this list will be permanently deleted.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final listsProvider = context.read<ListsProvider>();
+                final shoppingProvider = context.read<ShoppingProvider>();
+                final listName = list.name;
+                
+                // Close dialog first
+                Navigator.pop(context);
+                
+                // Cancel notification if scheduled
+                if (list.id != null) {
+                  await NotificationService.instance.cancelNotification(list.id!);
+                }
+                
+                // Delete the list
+                await listsProvider.deleteList(list.id!);
+                
+                // If this was the current list, clear it
+                if (shoppingProvider.currentListId == list.id) {
+                  shoppingProvider.setCurrentListId(null);
+                }
+                
+                // Show success message
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('List "$listName" deleted'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Future<void> _duplicateList(BuildContext context, ShoppingList list) async {
