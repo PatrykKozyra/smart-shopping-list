@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/shopping_provider.dart';
+
+class ShoppingSummary extends StatelessWidget {
+  const ShoppingSummary({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ShoppingProvider>(
+      builder: (context, shoppingProvider, child) {
+        final totalItems = shoppingProvider.items.length;
+        final checkedItems = shoppingProvider.completedItems.length;
+        final uncheckedItems = shoppingProvider.activeItems.length;
+
+        final theme = Theme.of(context);
+        
+        return Container(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(
+              bottom: BorderSide(
+                color: theme.colorScheme.outline.withOpacity(0.1),
+                width: 1,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              // Total items
+              Expanded(
+                child: _SummaryCard(
+                  label: 'ILOSC PRODUKTOW',
+                  value: totalItems.toString(),
+                  icon: Icons.shopping_bag_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              
+              // Checked items (in cart)
+              Expanded(
+                child: _SummaryCard(
+                  label: 'PRODUKTY W KOSZYKU',
+                  value: checkedItems.toString(),
+                  icon: Icons.check_circle_outline,
+                  color: const Color(0xFF4CAF50),
+                ),
+              ),
+              const SizedBox(width: 12),
+              
+              // Unchecked items (remaining)
+              Expanded(
+                child: _SummaryCard(
+                  label: 'POZOSTALE DO KUPIENIA',
+                  value: uncheckedItems.toString(),
+                  icon: Icons.shopping_cart_outlined,
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _SummaryCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: color.withOpacity(0.15),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: 28,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: color,
+              height: 1.0,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface.withOpacity(0.65),
+              height: 1.3,
+              letterSpacing: 0.2,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
