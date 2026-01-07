@@ -11,6 +11,58 @@ Before you begin, make sure you have:
 
 ---
 
+## Step 0: Setup on Your Laptop (Windows)
+
+Before connecting your phone, you need to set up ADB (Android Debug Bridge) on your laptop.
+
+### 0.1 Install ADB (if not already installed)
+
+ADB comes with Flutter, but you need to make sure it's accessible:
+
+1. **Check if ADB is installed:**
+   - Open Command Prompt or PowerShell
+   - Type: `adb version`
+   - If you see a version number (like "Android Debug Bridge version 1.0.41"), you're good!
+   - If you see "adb is not recognized", continue to step 0.2
+
+2. **If ADB is not found, add it to PATH:**
+   - ADB is located in your Android SDK folder: `D:\AndroidSDK\platform-tools\`
+   - Add this to your Windows PATH:
+     - Press `Win + X` → **System** → **Advanced system settings**
+     - Click **Environment Variables**
+     - Under "User variables", find **Path** and click **Edit**
+     - Click **New** and add: `D:\AndroidSDK\platform-tools`
+     - Click **OK** on all dialogs
+     - **Close and reopen** Command Prompt/PowerShell
+     - Test again: `adb version`
+
+### 0.2 Install USB Drivers (if needed)
+
+If Windows doesn't recognize your phone:
+
+1. **For Xiaomi phones:**
+   - Download Xiaomi USB drivers from: https://www.xiaomi.com/support/download/driver
+   - Or install **Mi PC Suite** which includes drivers
+   - Install the drivers on your laptop
+
+2. **Alternative - Universal ADB Drivers:**
+   - Download from: https://adb.clockworkmod.com/
+   - Install on your laptop
+   - This works for most Android phones
+
+### 0.3 Verify Setup
+
+1. **Open Command Prompt or PowerShell**
+2. **Type:** `adb devices`
+3. **You should see:** `List of devices attached` (even if empty, that's OK - you'll connect your phone later)
+
+If you see any errors, make sure:
+- Flutter is installed correctly
+- Android SDK is installed at `D:\AndroidSDK`
+- PATH is set correctly
+
+---
+
 ## Step 1: Enable Developer Mode on Your Phone
 
 Developer mode allows you to install apps from your computer and use advanced debugging features.
