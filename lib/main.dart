@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'screens/lists_history_screen.dart';
 import 'services/database_service.dart';
@@ -70,6 +71,9 @@ class ShoppingApp extends StatelessWidget {
             locale: languageProvider.locale,
             localizationsDelegates: const [
               AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
             ],
             supportedLocales: const [
               Locale('pl'),
