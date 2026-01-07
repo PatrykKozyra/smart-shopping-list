@@ -92,7 +92,7 @@ class _CategorySectionState extends State<CategorySection> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    widget.category.name,
+                    widget.category.getLocalizedName(context),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onPrimaryContainer,

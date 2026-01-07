@@ -107,7 +107,7 @@ class ReorderableItemCard extends StatelessWidget {
                       // Item name with favorite star
                       Row(
                         children: [
-                          Flexible(
+                          Expanded(
                             child: Text(
                               item.name,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -123,7 +123,7 @@ class ReorderableItemCard extends StatelessWidget {
                               maxLines: 2,
                             ),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           // Favorite star
                           Material(
                             color: Colors.transparent,
@@ -136,10 +136,10 @@ class ReorderableItemCard extends StatelessWidget {
                               },
                               borderRadius: BorderRadius.circular(20),
                               child: Padding(
-                                padding: const EdgeInsets.all(4),
+                                padding: const EdgeInsets.all(2),
                                 child: Icon(
                                   item.isFavorite ? Icons.star : Icons.star_border,
-                                  size: 20,
+                                  size: 18,
                                   color: item.isFavorite 
                                       ? Colors.amber 
                                       : theme.colorScheme.onSurface.withOpacity(0.4),
@@ -181,14 +181,18 @@ class ReorderableItemCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           
                           // Category
-                          Text(
-                            Categories.getById(item.categoryId)?.name ?? item.categoryId,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: isChecked 
-                                  ? theme.colorScheme.onSurface.withOpacity(0.35)
-                                  : theme.colorScheme.onSurface.withOpacity(0.6),
-                              fontSize: 12,
-                              decoration: isChecked ? TextDecoration.lineThrough : null,
+                          Flexible(
+                            child: Text(
+                              Categories.getById(item.categoryId)?.getLocalizedName(context) ?? item.categoryId,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: isChecked 
+                                    ? theme.colorScheme.onSurface.withOpacity(0.35)
+                                    : theme.colorScheme.onSurface.withOpacity(0.6),
+                                fontSize: 12,
+                                decoration: isChecked ? TextDecoration.lineThrough : null,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           ),
                         ],

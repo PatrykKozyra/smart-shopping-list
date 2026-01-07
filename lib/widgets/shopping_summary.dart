@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/shopping_provider.dart';
+import '../l10n/app_localizations.dart';
 
 class ShoppingSummary extends StatelessWidget {
   const ShoppingSummary({super.key});
@@ -31,7 +32,7 @@ class ShoppingSummary extends StatelessWidget {
               // Total items
               Expanded(
                 child: _SummaryCard(
-                  label: 'ILOSC PRODUKTOW',
+                  label: AppLocalizations.of(context)!.totalProducts,
                   value: totalItems.toString(),
                   icon: Icons.shopping_bag_outlined,
                   color: theme.colorScheme.primary,
@@ -42,7 +43,7 @@ class ShoppingSummary extends StatelessWidget {
               // Checked items (in cart)
               Expanded(
                 child: _SummaryCard(
-                  label: 'PRODUKTY W KOSZYKU',
+                  label: AppLocalizations.of(context)!.productsInCart,
                   value: checkedItems.toString(),
                   icon: Icons.check_circle_outline,
                   color: const Color(0xFF4CAF50),
@@ -53,7 +54,7 @@ class ShoppingSummary extends StatelessWidget {
               // Unchecked items (remaining)
               Expanded(
                 child: _SummaryCard(
-                  label: 'POZOSTALE DO KUPIENIA',
+                  label: AppLocalizations.of(context)!.remainingToBuy,
                   value: uncheckedItems.toString(),
                   icon: Icons.shopping_cart_outlined,
                   color: theme.colorScheme.error,

@@ -4,11 +4,15 @@ import 'package:intl/intl.dart';
 import '../providers/lists_provider.dart';
 import '../providers/shopping_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/language_provider.dart';
 import '../models/shopping_list.dart';
 import '../services/notification_service.dart';
+import '../l10n/app_localizations.dart';
 import 'create_list_screen.dart';
 import 'list_details_screen.dart';
 import 'statistics_screen.dart';
+import 'categories_management_screen.dart';
+import 'manual_screen.dart';
 
 class ListsHistoryScreen extends StatefulWidget {
   const ListsHistoryScreen({super.key});
@@ -30,10 +34,34 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shopping Lists'),
+        title: Text(AppLocalizations.of(context)!.shoppingLists),
         centerTitle: true,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.help_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ManualScreen(),
+                ),
+              );
+            },
+            tooltip: AppLocalizations.of(context)!.manual,
+          ),
+          IconButton(
+            icon: const Icon(Icons.category),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CategoriesManagementScreen(),
+                ),
+              );
+            },
+            tooltip: AppLocalizations.of(context)!.manageCategories,
+          ),
           IconButton(
             icon: const Icon(Icons.analytics),
             onPressed: () {
@@ -44,10 +72,22 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
                 ),
               );
             },
-            tooltip: 'Statistics & Insights',
+            tooltip: AppLocalizations.of(context)!.statisticsInsights,
+          ),
+          Consumer<LanguageProvider>(
+            builder: (context, languageProvider, child) {
+              return IconButton(
+                icon: const Icon(Icons.language),
+                onPressed: () {
+                  languageProvider.toggleLanguage();
+                },
+                tooltip: AppLocalizations.of(context)!.switchLanguage,
+              );
+            },
           ),
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
+              final l10n = AppLocalizations.of(context)!;
               return IconButton(
                 icon: Icon(
                   themeProvider.isDarkMode
@@ -58,8 +98,8 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
                   themeProvider.toggleTheme();
                 },
                 tooltip: themeProvider.isDarkMode
-                    ? 'Switch to Light Mode'
-                    : 'Switch to Dark Mode',
+                    ? l10n.switchToLightMode
+                    : l10n.switchToDarkMode,
               );
             },
           ),
@@ -83,7 +123,7 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No shopping lists yet',
+                    AppLocalizations.of(context)!.noShoppingListsYet,
                     style: TextStyle(
                       fontSize: 18,
                       color: Colors.grey[600],
@@ -91,7 +131,7 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Create your first list',
+                    AppLocalizations.of(context)!.createYourFirstList,
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey[500],
@@ -122,7 +162,7 @@ class _ListsHistoryScreenState extends State<ListsHistoryScreen> {
           );
         },
         icon: const Icon(Icons.add),
-        label: const Text('New List'),
+        label: Text(AppLocalizations.of(context)!.newList),
       ),
     );
   }
@@ -195,7 +235,7 @@ class _ListCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Scheduled: ${dateFormat.format(list.scheduledDate!)} at ${timeFormat.format(list.scheduledDate!)}',
+                                  '${AppLocalizations.of(context)!.scheduled}: ${dateFormat.format(list.scheduledDate!)} ${AppLocalizations.of(context)!.at} ${timeFormat.format(list.scheduledDate!)}',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -213,21 +253,24 @@ class _ListCard extends StatelessWidget {
                     icon: const Icon(Icons.more_vert, size: 20),
                     itemBuilder: (context) => [
                       PopupMenuItem(
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(Icons.copy),
-                            SizedBox(width: 8),
-                            Text('Duplicate List'),
+                            const Icon(Icons.copy),
+                            const SizedBox(width: 8),
+                            Text(AppLocalizations.of(context)!.duplicateList),
                           ],
                         ),
                         onTap: () => _duplicateList(context, list),
                       ),
                       PopupMenuItem(
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(Icons.delete, color: Colors.red),
-                            SizedBox(width: 8),
-                            Text('Delete List', style: TextStyle(color: Colors.red)),
+                            const Icon(Icons.delete, color: Colors.red),
+                            const SizedBox(width: 8),
+                            Text(
+                              AppLocalizations.of(context)!.deleteList,
+                              style: const TextStyle(color: Colors.red),
+                            ),
                           ],
                         ),
                         onTap: () => _showDeleteListDialog(context, list),
@@ -245,9 +288,9 @@ class _ListCard extends StatelessWidget {
                         color: Colors.green,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Text(
-                        'Completed',
-                        style: TextStyle(
+                      child: Text(
+                        AppLocalizations.of(context)!.completed,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -266,7 +309,7 @@ class _ListCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${list.totalItemCount} items',
+                    '${list.totalItemCount} ${AppLocalizations.of(context)!.items}',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey[600],
@@ -280,7 +323,7 @@ class _ListCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${list.activeItemCount} remaining',
+                    '${list.activeItemCount} ${AppLocalizations.of(context)!.remaining}',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.grey[600],
@@ -290,7 +333,7 @@ class _ListCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Created: ${dateFormat.format(list.createdAt)} at ${timeFormat.format(list.createdAt)}',
+                '${AppLocalizations.of(context)!.created}: ${dateFormat.format(list.createdAt)} ${AppLocalizations.of(context)!.at} ${timeFormat.format(list.createdAt)}',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey[500],
@@ -312,7 +355,7 @@ class _ListCard extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.copy),
-              title: const Text('Duplicate List'),
+              title: Text(AppLocalizations.of(context)!.duplicateList),
               onTap: () {
                 Navigator.pop(context);
                 _duplicateList(context, list);
@@ -328,56 +371,59 @@ class _ListCard extends StatelessWidget {
     Future.delayed(const Duration(milliseconds: 100), () {
       showDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete Shopping List'),
-          content: Text(
-            'Are you sure you want to delete "${list.name}"?\n\n'
-            'This action cannot be undone. All items in this list will be permanently deleted.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.deleteList),
+            content: Text(
+              '${l10n.areYouSureDeleteList} "${list.name}"?\n\n'
+              '${l10n.thisActionCannotBeUndone} ${l10n.allItemsWillBeDeleted}',
             ),
-            FilledButton(
-              onPressed: () async {
-                final listsProvider = context.read<ListsProvider>();
-                final shoppingProvider = context.read<ShoppingProvider>();
-                final listName = list.name;
-                
-                // Close dialog first
-                Navigator.pop(context);
-                
-                // Cancel notification if scheduled
-                if (list.id != null) {
-                  await NotificationService.instance.cancelNotification(list.id!);
-                }
-                
-                // Delete the list
-                await listsProvider.deleteList(list.id!);
-                
-                // If this was the current list, clear it
-                if (shoppingProvider.currentListId == list.id) {
-                  shoppingProvider.setCurrentListId(null);
-                }
-                
-                // Show success message
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('List "$listName" deleted'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                }
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.cancel),
               ),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+              FilledButton(
+                onPressed: () async {
+                  final listsProvider = context.read<ListsProvider>();
+                  final shoppingProvider = context.read<ShoppingProvider>();
+                  final listName = list.name;
+                  
+                  // Close dialog first
+                  Navigator.pop(context);
+                  
+                  // Cancel notification if scheduled
+                  if (list.id != null) {
+                    await NotificationService.instance.cancelNotification(list.id!);
+                  }
+                  
+                  // Delete the list
+                  await listsProvider.deleteList(list.id!);
+                  
+                  // If this was the current list, clear it
+                  if (shoppingProvider.currentListId == list.id) {
+                    shoppingProvider.setCurrentListId(null);
+                  }
+                  
+                  // Show success message
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${l10n.listDeleted} "$listName"'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.red,
+                ),
+                child: Text(l10n.delete),
+              ),
+            ],
+          );
+        },
       );
     });
   }
@@ -416,7 +462,7 @@ class _ListCard extends StatelessWidget {
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('List "${duplicatedList.name}" created'),
+            content: Text('${AppLocalizations.of(context)!.listCreated} "${duplicatedList.name}"'),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -426,7 +472,7 @@ class _ListCard extends StatelessWidget {
         Navigator.pop(context); // Close loading dialog
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error duplicating list: $e'),
+            content: Text('${AppLocalizations.of(context)!.errorDuplicatingList}: $e'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),

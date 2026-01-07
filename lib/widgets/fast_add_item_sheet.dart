@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../providers/shopping_provider.dart';
 import '../providers/lists_provider.dart';
+import '../providers/category_provider.dart';
 import '../models/category.dart';
 import '../services/preferences_service.dart';
 import '../services/database_service.dart';
+import '../l10n/app_localizations.dart';
 import 'item_suggestions.dart';
 
 class FastAddItemSheet extends StatefulWidget {
@@ -151,12 +153,11 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
   }
 
   Future<void> _loadLastUsedCategory() async {
-    final lastCategory = PreferencesService.instance.getLastUsedCategory();
-    if (lastCategory != null && Categories.getById(lastCategory) != null) {
-      setState(() {
-        _selectedCategoryId = lastCategory;
-      });
-    }
+    // Always default to INNE (Other) for quick adding
+    // User can still change it if needed
+    setState(() {
+      _selectedCategoryId = Categories.INNE.id;
+    });
   }
 
   Future<void> _addItem() async {
@@ -219,6 +220,9 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 16,
@@ -229,10 +233,11 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // Handle bar
           Center(
             child: Container(
@@ -261,7 +266,7 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
             controller: _nameController,
             autofocus: true,
             decoration: InputDecoration(
-              hintText: 'Item name...',
+              hintText: AppLocalizations.of(context)!.enterItemName,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -280,7 +285,7 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
                             : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                       ),
                       onPressed: _isListening ? _stopListening : _startListening,
-                      tooltip: _isListening ? 'Stop listening' : 'Voice input',
+                      tooltip: AppLocalizations.of(context)!.itemName,
                     )
                   : null,
               suffixIcon: _nameController.text.isNotEmpty
@@ -331,7 +336,7 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                        'Popular items',
+                        AppLocalizations.of(context)!.suggestions,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                           fontWeight: FontWeight.w600,
@@ -352,29 +357,36 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
           const SizedBox(height: 16),
 
           // Category selector - horizontal scrollable chips
-          const Text(
-            'Category',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context)!.category,
+            style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: Colors.grey,
             ),
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 50,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: Categories.all.length,
-              itemBuilder: (context, index) {
-                final category = Categories.all[index];
-                final isSelected = category.id == _selectedCategoryId;
+          Consumer<CategoryProvider>(
+            builder: (context, categoryProvider, child) {
+              if (categoryProvider.categories.isEmpty) {
+                categoryProvider.loadCategories();
+                return const SizedBox(height: 50);
+              }
+              
+              return SizedBox(
+                height: 50,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: categoryProvider.categories.length,
+                  itemBuilder: (context, index) {
+                    final category = categoryProvider.categories[index];
+                    final isSelected = category.id == _selectedCategoryId;
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: FilterChip(
                     label: Text(
-                      category.name,
+                      category.getLocalizedName(context),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -397,8 +409,10 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
                     ),
                   ),
                 );
-              },
-            ),
+                  },
+                ),
+              );
+            },
           ),
           const SizedBox(height: 16),
 
@@ -415,7 +429,7 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
                     ),
                   )
                 : const Icon(Icons.add),
-            label: Text(_isAdding ? 'Adding...' : 'Add Item'),
+            label: Text(_isAdding ? AppLocalizations.of(context)!.adding : AppLocalizations.of(context)!.addItem),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
@@ -424,7 +438,8 @@ class _FastAddItemSheetState extends State<FastAddItemSheet> {
             ),
           ),
           const SizedBox(height: 8),
-        ],
+          ],
+        ),
       ),
     );
   }

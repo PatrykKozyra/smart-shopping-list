@@ -1,11 +1,66 @@
+import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
+
 class Category {
   final String id;
   final String name;
+  final bool isPredefined;
 
   const Category({
     required this.id,
     required this.name,
+    this.isPredefined = false,
   });
+
+  String getLocalizedName(BuildContext? context) {
+    if (context == null) return name;
+    
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return name;
+
+    switch (id) {
+      case 'inne':
+        return l10n.categoryOther;
+      case 'pieczywo':
+        return l10n.categoryBread;
+      case 'owoce':
+        return l10n.categoryFruits;
+      case 'warzywa':
+        return l10n.categoryVegetables;
+      case 'puszki_sloiki':
+        return l10n.categoryCansJars;
+      case 'przyprawy':
+        return l10n.categorySpices;
+      case 'olej_oliwa':
+        return l10n.categoryOil;
+      case 'dania_gotowe':
+        return l10n.categoryReadyMeals;
+      case 'slodycze':
+        return l10n.categorySweets;
+      case 'sery_wedliny':
+        return l10n.categoryCheeseMeat;
+      case 'nabial':
+        return l10n.categoryDairy;
+      case 'mieso_ryby':
+        return l10n.categoryMeatFish;
+      case 'makarony_kasze_ryze':
+        return l10n.categoryPastaGrains;
+      case 'mrozonki':
+        return l10n.categoryFrozen;
+      case 'orzechy_suszone_owoce':
+        return l10n.categoryNutsDriedFruits;
+      case 'slone':
+        return l10n.categorySalty;
+      case 'alkohole':
+        return l10n.categoryAlcohol;
+      case 'napoje':
+        return l10n.categoryDrinks;
+      case 'chemia':
+        return l10n.categoryChemicals;
+      default:
+        return name;
+    }
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -42,7 +97,9 @@ class Categories {
   static const INNE = Category(id: 'inne', name: 'INNE');
 
   // List of all categories in the exact order specified
+  // INNE (Other) is first for quick access
   static const List<Category> all = [
+    INNE,
     PIECZYWO,
     OWOCE,
     WARZYWA,
@@ -61,7 +118,6 @@ class Categories {
     ALKOHOLE,
     NAPOJE,
     CHEMIA,
-    INNE,
   ];
 
   // Get category by ID

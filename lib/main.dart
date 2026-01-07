@@ -7,6 +7,9 @@ import 'services/notification_service.dart';
 import 'providers/shopping_provider.dart';
 import 'providers/lists_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/language_provider.dart';
+import 'providers/category_provider.dart';
+import 'l10n/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,30 +23,58 @@ void main() async {
   final themeProvider = ThemeProvider();
   await themeProvider.initialize();
   
-  runApp(ShoppingApp(themeProvider: themeProvider));
+  // Initialize language provider
+  final languageProvider = LanguageProvider();
+  
+  // Initialize category provider and load categories
+  final categoryProvider = CategoryProvider();
+  await categoryProvider.loadCategories();
+  
+  runApp(ShoppingApp(
+    themeProvider: themeProvider,
+    languageProvider: languageProvider,
+    categoryProvider: categoryProvider,
+  ));
 }
 
 class ShoppingApp extends StatelessWidget {
   final ThemeProvider themeProvider;
+  final LanguageProvider languageProvider;
+  final CategoryProvider categoryProvider;
   
-  const ShoppingApp({super.key, required this.themeProvider});
+  const ShoppingApp({
+    super.key,
+    required this.themeProvider,
+    required this.languageProvider,
+    required this.categoryProvider,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: themeProvider),
+        ChangeNotifierProvider.value(value: languageProvider),
+        ChangeNotifierProvider.value(value: categoryProvider),
         ChangeNotifierProvider(create: (_) => ListsProvider()),
         ChangeNotifierProvider(create: (_) => ShoppingProvider()),
       ],
-      child: Consumer<ThemeProvider>(
-        builder: (context, themeProvider, child) {
+      child: Consumer2<ThemeProvider, LanguageProvider>(
+        builder: (context, themeProvider, languageProvider, child) {
           return MaterialApp(
             title: 'Shopping List',
             debugShowCheckedModeBanner: false,
             theme: themeProvider.lightTheme,
             darkTheme: themeProvider.darkTheme,
             themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            locale: languageProvider.locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+            ],
+            supportedLocales: const [
+              Locale('pl'),
+              Locale('en'),
+            ],
             home: const ListsHistoryScreen(),
           );
         },

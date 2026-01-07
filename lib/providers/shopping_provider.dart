@@ -178,6 +178,27 @@ class ShoppingProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> reorderItemsCrossCategory(List<ShoppingItem> itemsToUpdate) async {
+    // Update items in the provider
+    for (var updatedItem in itemsToUpdate) {
+      final index = _items.indexWhere((it) => it.id == updatedItem.id);
+      if (index != -1) {
+        _items[index] = updatedItem;
+      }
+    }
+    
+    // Update in database
+    await DatabaseService.instance.updateItemsOrder(itemsToUpdate);
+    
+    // Also update categoryId if changed
+    for (var item in itemsToUpdate) {
+      await DatabaseService.instance.updateItem(item);
+    }
+    
+    _sortItems();
+    notifyListeners();
+  }
+
   Future<void> deleteItem(int id) async {
     await DatabaseService.instance.deleteItem(id);
     _items.removeWhere((item) => item.id == id);

@@ -1,5 +1,5 @@
 name: shopping_app
-description: A simple offline shopping list app for Android
+description: A feature-rich offline shopping list app for Android with categories, voice input, scheduled notifications, and bilingual support (Polish/English)
 publish_to: 'none'
 version: 1.0.0+1
 

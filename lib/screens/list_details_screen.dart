@@ -3,12 +3,16 @@ import 'package:provider/provider.dart';
 import '../providers/shopping_provider.dart';
 import '../providers/lists_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/language_provider.dart';
+import '../providers/category_provider.dart';
 import '../models/shopping_item.dart';
 import '../models/category.dart';
 import '../widgets/fast_add_item_sheet.dart';
 import '../widgets/shopping_summary.dart';
 import '../widgets/category_section.dart';
+import '../widgets/cross_category_reorderable_list.dart';
 import '../services/preferences_service.dart';
+import '../l10n/app_localizations.dart';
 
 class ListDetailsScreen extends StatefulWidget {
   final int listId;
@@ -44,15 +48,28 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
         title: Consumer<ListsProvider>(
           builder: (context, listsProvider, child) {
             final list = listsProvider.currentList;
-            return Text(list?.name ?? 'Shopping List');
+            return Text(list?.name ?? AppLocalizations.of(context)!.shoppingList);
           },
         ),
         centerTitle: true,
         elevation: 0,
         actions: [
+          // Language toggle
+          Consumer<LanguageProvider>(
+            builder: (context, languageProvider, child) {
+              return IconButton(
+                icon: const Icon(Icons.language),
+                onPressed: () {
+                  languageProvider.toggleLanguage();
+                },
+                tooltip: AppLocalizations.of(context)!.switchLanguage,
+              );
+            },
+          ),
           // Dark mode toggle
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, child) {
+              final l10n = AppLocalizations.of(context)!;
               return IconButton(
                 icon: Icon(
                   themeProvider.isDarkMode
@@ -63,8 +80,8 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                   themeProvider.toggleTheme();
                 },
                 tooltip: themeProvider.isDarkMode
-                    ? 'Switch to Light Mode'
-                    : 'Switch to Dark Mode',
+                    ? l10n.switchToLightMode
+                    : l10n.switchToDarkMode,
               );
             },
           ),
@@ -78,11 +95,11 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                 icon: const Icon(Icons.more_vert),
                 itemBuilder: (context) => [
                   PopupMenuItem(
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.edit),
-                        SizedBox(width: 8),
-                        Text('Edit List Name'),
+                        const Icon(Icons.edit),
+                        const SizedBox(width: 8),
+                        Text(AppLocalizations.of(context)!.editListName),
                       ],
                     ),
                     onTap: () => _showEditListDialog(context, list),
@@ -95,7 +112,7 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                           children: [
                             Icon(autoMove ? Icons.check_box : Icons.check_box_outline_blank),
                             const SizedBox(width: 8),
-                            const Text('Auto-move checked items'),
+                            Text(AppLocalizations.of(context)!.autoMoveCheckedItems),
                           ],
                         );
                       },
@@ -103,11 +120,14 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                     onTap: () => _toggleAutoMove(context),
                   ),
                   PopupMenuItem(
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.delete, color: Colors.red),
-                        SizedBox(width: 8),
-                        Text('Delete List', style: TextStyle(color: Colors.red)),
+                        const Icon(Icons.delete, color: Colors.red),
+                        const SizedBox(width: 8),
+                        Text(
+                          AppLocalizations.of(context)!.deleteList,
+                          style: const TextStyle(color: Colors.red),
+                        ),
                       ],
                     ),
                     onTap: () => _showDeleteListDialog(context, list),
@@ -141,7 +161,7 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Your shopping list is empty',
+                          AppLocalizations.of(context)!.noShoppingListsYet,
                           style: TextStyle(
                             fontSize: 18,
                             color: Colors.grey[600],
@@ -149,7 +169,7 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Tap + to add items',
+                          AppLocalizations.of(context)!.createYourFirstList,
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.grey[500],
@@ -187,22 +207,15 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
             });
           }
 
-          // Build list grouped by category in the predefined order
-          final List<Widget> widgets = [];
-          
-          for (var category in Categories.all) {
-            final categoryItems = itemsByCategory[category.id] ?? [];
-            if (categoryItems.isNotEmpty) {
-              widgets.add(
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: CategorySection(
-                    category: category,
-                    items: categoryItems,
-                    isExpanded: true, // Default expanded
-                  ),
-                ),
-              );
+          // Build expanded state map (all categories expanded by default)
+          final categoryProvider = context.read<CategoryProvider>();
+          if (categoryProvider.categories.isEmpty) {
+            categoryProvider.loadCategories();
+          }
+          final Map<String, bool> categoryExpandedState = {};
+          for (var category in categoryProvider.categories) {
+            if (itemsByCategory.containsKey(category.id)) {
+              categoryExpandedState[category.id] = true;
             }
           }
 
@@ -216,10 +229,11 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
                   child: const ShoppingSummary(),
                 ),
               ),
-              // Items list
-              SliverList(
-                delegate: SliverChildListDelegate(
-                  widgets,
+              // Cross-category reorderable list
+              SliverToBoxAdapter(
+                child: CrossCategoryReorderableList(
+                  itemsByCategory: itemsByCategory,
+                  categoryExpandedState: categoryExpandedState,
                 ),
               ),
               // Bottom padding
@@ -252,34 +266,37 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
     Future.delayed(const Duration(milliseconds: 100), () {
       showDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Edit List Name'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'List Name',
-              border: OutlineInputBorder(),
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.editListName),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: l10n.listName,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (controller.text.trim().isNotEmpty) {
-                  context.read<ListsProvider>().updateList(
-                        list.copyWith(name: controller.text.trim()),
-                      );
-                  Navigator.pop(context);
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (controller.text.trim().isNotEmpty) {
+                    context.read<ListsProvider>().updateList(
+                          list.copyWith(name: controller.text.trim()),
+                        );
+                    Navigator.pop(context);
+                  }
+                },
+                child: Text(l10n.save),
+              ),
+            ],
+          );
+        },
       );
     });
   }
@@ -298,29 +315,32 @@ class _ListDetailsScreenState extends State<ListDetailsScreen> {
     Future.delayed(const Duration(milliseconds: 100), () {
       showDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete List'),
-          content: Text('Are you sure you want to delete "${list.name}"?\n\nAll items in this list will be deleted.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                await context.read<ListsProvider>().deleteList(list.id!);
-                if (context.mounted) {
-                  Navigator.pop(context); // Close dialog
-                  Navigator.pop(context); // Go back to lists history
-                }
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
+        builder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          return AlertDialog(
+            title: Text(l10n.deleteList),
+            content: Text('${l10n.areYouSureDeleteList} "${list.name}"?\n\n${l10n.allItemsWillBeDeleted}'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.cancel),
               ),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+              FilledButton(
+                onPressed: () async {
+                  await context.read<ListsProvider>().deleteList(list.id!);
+                  if (context.mounted) {
+                    Navigator.pop(context); // Close dialog
+                    Navigator.pop(context); // Go back to lists history
+                  }
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.red,
+                ),
+                child: Text(l10n.delete),
+              ),
+            ],
+          );
+        },
       );
     });
   }

@@ -21,7 +21,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -58,6 +58,43 @@ class DatabaseService {
     await db.execute('''
       CREATE INDEX idx_items_listId ON shopping_items(listId)
     ''');
+
+    // Create categories table for custom categories
+    await db.execute('''
+      CREATE TABLE categories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        sortOrder INTEGER NOT NULL,
+        isPredefined INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    // Insert predefined categories with their default sort order
+    final predefinedCategories = [
+      {'id': 'inne', 'name': 'INNE', 'sortOrder': 0, 'isPredefined': 1},
+      {'id': 'pieczywo', 'name': 'PIECZYWO', 'sortOrder': 1, 'isPredefined': 1},
+      {'id': 'owoce', 'name': 'OWOCE', 'sortOrder': 2, 'isPredefined': 1},
+      {'id': 'warzywa', 'name': 'WARZYWA', 'sortOrder': 3, 'isPredefined': 1},
+      {'id': 'puszki_sloiki', 'name': 'PUSZKI / SLOIKI', 'sortOrder': 4, 'isPredefined': 1},
+      {'id': 'przyprawy', 'name': 'PRZYPRAWY', 'sortOrder': 5, 'isPredefined': 1},
+      {'id': 'olej_oliwa', 'name': 'OLEJ / OLIWA', 'sortOrder': 6, 'isPredefined': 1},
+      {'id': 'dania_gotowe', 'name': 'DANIA GOTOWE', 'sortOrder': 7, 'isPredefined': 1},
+      {'id': 'slodycze', 'name': 'SLODYCZE', 'sortOrder': 8, 'isPredefined': 1},
+      {'id': 'sery_wedliny', 'name': 'SERY / WEDLINY', 'sortOrder': 9, 'isPredefined': 1},
+      {'id': 'nabial', 'name': 'NABIAL', 'sortOrder': 10, 'isPredefined': 1},
+      {'id': 'mieso_ryby', 'name': 'MIESO / RYBY', 'sortOrder': 11, 'isPredefined': 1},
+      {'id': 'makarony_kasze_ryze', 'name': 'MAKARONY / KASZE / RYZE', 'sortOrder': 12, 'isPredefined': 1},
+      {'id': 'mrozonki', 'name': 'MROZONKI', 'sortOrder': 13, 'isPredefined': 1},
+      {'id': 'orzechy_suszone_owoce', 'name': 'ORZECHY / SUSZONE OWOCE', 'sortOrder': 14, 'isPredefined': 1},
+      {'id': 'slone', 'name': 'SLONE', 'sortOrder': 15, 'isPredefined': 1},
+      {'id': 'alkohole', 'name': 'ALKOHOLE', 'sortOrder': 16, 'isPredefined': 1},
+      {'id': 'napoje', 'name': 'NAPOJE', 'sortOrder': 17, 'isPredefined': 1},
+      {'id': 'chemia', 'name': 'CHEMIA', 'sortOrder': 18, 'isPredefined': 1},
+    ];
+
+    for (var category in predefinedCategories) {
+      await db.insert('categories', category);
+    }
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -144,6 +181,53 @@ class DatabaseService {
         ALTER TABLE shopping_lists 
         ADD COLUMN scheduledDate INTEGER
       ''');
+    }
+
+    if (oldVersion < 7) {
+      // Migration from version 6 to 7: Add categories table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS categories (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          sortOrder INTEGER NOT NULL,
+          isPredefined INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
+
+      // Insert predefined categories if they don't exist
+      final predefinedCategories = [
+        {'id': 'inne', 'name': 'INNE', 'sortOrder': 0, 'isPredefined': 1},
+        {'id': 'pieczywo', 'name': 'PIECZYWO', 'sortOrder': 1, 'isPredefined': 1},
+        {'id': 'owoce', 'name': 'OWOCE', 'sortOrder': 2, 'isPredefined': 1},
+        {'id': 'warzywa', 'name': 'WARZYWA', 'sortOrder': 3, 'isPredefined': 1},
+        {'id': 'puszki_sloiki', 'name': 'PUSZKI / SLOIKI', 'sortOrder': 4, 'isPredefined': 1},
+        {'id': 'przyprawy', 'name': 'PRZYPRAWY', 'sortOrder': 5, 'isPredefined': 1},
+        {'id': 'olej_oliwa', 'name': 'OLEJ / OLIWA', 'sortOrder': 6, 'isPredefined': 1},
+        {'id': 'dania_gotowe', 'name': 'DANIA GOTOWE', 'sortOrder': 7, 'isPredefined': 1},
+        {'id': 'slodycze', 'name': 'SLODYCZE', 'sortOrder': 8, 'isPredefined': 1},
+        {'id': 'sery_wedliny', 'name': 'SERY / WEDLINY', 'sortOrder': 9, 'isPredefined': 1},
+        {'id': 'nabial', 'name': 'NABIAL', 'sortOrder': 10, 'isPredefined': 1},
+        {'id': 'mieso_ryby', 'name': 'MIESO / RYBY', 'sortOrder': 11, 'isPredefined': 1},
+        {'id': 'makarony_kasze_ryze', 'name': 'MAKARONY / KASZE / RYZE', 'sortOrder': 12, 'isPredefined': 1},
+        {'id': 'mrozonki', 'name': 'MROZONKI', 'sortOrder': 13, 'isPredefined': 1},
+        {'id': 'orzechy_suszone_owoce', 'name': 'ORZECHY / SUSZONE OWOCE', 'sortOrder': 14, 'isPredefined': 1},
+        {'id': 'slone', 'name': 'SLONE', 'sortOrder': 15, 'isPredefined': 1},
+        {'id': 'alkohole', 'name': 'ALKOHOLE', 'sortOrder': 16, 'isPredefined': 1},
+        {'id': 'napoje', 'name': 'NAPOJE', 'sortOrder': 17, 'isPredefined': 1},
+        {'id': 'chemia', 'name': 'CHEMIA', 'sortOrder': 18, 'isPredefined': 1},
+      ];
+
+      for (var category in predefinedCategories) {
+        // Check if category already exists
+        final existing = await db.query(
+          'categories',
+          where: 'id = ?',
+          whereArgs: [category['id']],
+        );
+        if (existing.isEmpty) {
+          await db.insert('categories', category);
+        }
+      }
     }
   }
 
@@ -393,6 +477,94 @@ class DatabaseService {
       LIMIT 30
     ''');
     return maps;
+  }
+
+  // ========== Categories CRUD ==========
+
+  Future<List<Map<String, dynamic>>> getAllCategories() async {
+    final db = await database;
+    final maps = await db.query(
+      'categories',
+      orderBy: 'sortOrder ASC',
+    );
+    return maps;
+  }
+
+  Future<Map<String, dynamic>?> getCategoryById(String id) async {
+    final db = await database;
+    final maps = await db.query(
+      'categories',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return maps.first;
+  }
+
+  Future<String> insertCategory(String name) async {
+    final db = await database;
+    // Generate a unique ID based on timestamp
+    final id = 'custom_${DateTime.now().millisecondsSinceEpoch}';
+    // Get max sortOrder and add 1
+    final maxOrderResult = await db.rawQuery('SELECT MAX(sortOrder) as maxOrder FROM categories');
+    final maxOrder = maxOrderResult.first['maxOrder'] as int? ?? -1;
+    
+    await db.insert('categories', {
+      'id': id,
+      'name': name,
+      'sortOrder': maxOrder + 1,
+      'isPredefined': 0,
+    });
+    return id;
+  }
+
+  Future<int> updateCategory(String id, String name) async {
+    final db = await database;
+    return await db.update(
+      'categories',
+      {'name': name},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<int> deleteCategory(String id) async {
+    final db = await database;
+    // Check if category is predefined
+    final category = await getCategoryById(id);
+    if (category != null && (category['isPredefined'] as int) == 1) {
+      throw Exception('Cannot delete predefined category');
+    }
+    
+    // Move items in this category to "INNE" (Other)
+    await db.update(
+      'shopping_items',
+      {'categoryId': 'inne'},
+      where: 'categoryId = ?',
+      whereArgs: [id],
+    );
+    
+    // Delete the category
+    return await db.delete(
+      'categories',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> updateCategoryOrder(List<String> categoryIds) async {
+    final db = await database;
+    final batch = db.batch();
+    for (int i = 0; i < categoryIds.length; i++) {
+      batch.update(
+        'categories',
+        {'sortOrder': i},
+        where: 'id = ?',
+        whereArgs: [categoryIds[i]],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<void> init() async {

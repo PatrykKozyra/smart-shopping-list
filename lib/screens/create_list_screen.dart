@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/lists_provider.dart';
 import '../providers/shopping_provider.dart';
 import '../services/notification_service.dart';
+import '../l10n/app_localizations.dart';
 import 'list_details_screen.dart';
 
 class CreateListScreen extends StatefulWidget {
@@ -59,8 +60,8 @@ class _CreateListScreenState extends State<CreateListScreen> {
       if (_enableSchedule) {
         if (_selectedDate == null || _selectedTime == null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Please select both date and time for the schedule'),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.pleaseSelectBothDateAndTime),
               backgroundColor: Colors.orange,
             ),
           );
@@ -121,7 +122,7 @@ class _CreateListScreenState extends State<CreateListScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error creating list: $e'),
+              content: Text('${AppLocalizations.of(context)!.errorCreatingList}: $e'),
               backgroundColor: Colors.red,
             ),
           );
@@ -138,13 +139,13 @@ class _CreateListScreenState extends State<CreateListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create Shopping List'),
+        title: Text(AppLocalizations.of(context)!.createShoppingList),
         centerTitle: true,
         elevation: 0,
       ),
       body: Form(
         key: _formKey,
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -157,13 +158,13 @@ class _CreateListScreenState extends State<CreateListScreen> {
               ),
               const SizedBox(height: 32),
               Text(
-                'Give your shopping list a name',
+                AppLocalizations.of(context)!.createShoppingList,
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                'You can add items after creating the list',
+                AppLocalizations.of(context)!.createYourFirstList,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Colors.grey[600],
                     ),
@@ -172,18 +173,18 @@ class _CreateListScreenState extends State<CreateListScreen> {
               const SizedBox(height: 48),
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'List Name',
-                  hintText: 'e.g., Weekly Groceries, Party Shopping',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.edit_outlined),
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context)!.listName,
+                  hintText: AppLocalizations.of(context)!.enterListName,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.edit_outlined),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter a list name';
+                    return AppLocalizations.of(context)!.enterListName;
                   }
                   if (value.trim().length < 2) {
-                    return 'List name must be at least 2 characters';
+                    return AppLocalizations.of(context)!.enterListName;
                   }
                   return null;
                 },
@@ -209,7 +210,7 @@ class _CreateListScreenState extends State<CreateListScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Schedule for later',
+                              AppLocalizations.of(context)!.scheduleForLater,
                               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -240,7 +241,7 @@ class _CreateListScreenState extends State<CreateListScreen> {
                                 label: Text(
                                   _selectedDate != null
                                       ? DateFormat('MMM dd, yyyy').format(_selectedDate!)
-                                      : 'Select Date',
+                                      : AppLocalizations.of(context)!.selectDate,
                                 ),
                               ),
                             ),
@@ -252,7 +253,7 @@ class _CreateListScreenState extends State<CreateListScreen> {
                                 label: Text(
                                   _selectedTime != null
                                       ? _selectedTime!.format(context)
-                                      : 'Select Time',
+                                      : AppLocalizations.of(context)!.selectTime,
                                 ),
                               ),
                             ),
@@ -303,7 +304,7 @@ class _CreateListScreenState extends State<CreateListScreen> {
                         ),
                       )
                     : const Icon(Icons.add),
-                label: Text(_isCreating ? 'Creating...' : 'Create List'),
+                label: Text(_isCreating ? AppLocalizations.of(context)!.creating : AppLocalizations.of(context)!.createList),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),

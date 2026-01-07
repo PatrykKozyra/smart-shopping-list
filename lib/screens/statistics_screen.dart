@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/database_service.dart';
+import '../l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 
 class StatisticsScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Statistics & Insights'),
+        title: Text(AppLocalizations.of(context)!.statisticsInsights),
         centerTitle: true,
       ),
       body: _isLoading
@@ -71,7 +72,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       children: [
                         Expanded(
                           child: _StatCard(
-                            title: 'Total Lists',
+                            title: AppLocalizations.of(context)!.totalLists,
                             value: '$_totalLists',
                             icon: Icons.list_alt,
                             color: theme.colorScheme.primary,
@@ -80,7 +81,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _StatCard(
-                            title: 'Total Items',
+                            title: AppLocalizations.of(context)!.totalItems,
                             value: '$_totalItems',
                             icon: Icons.shopping_cart,
                             color: theme.colorScheme.secondary,
@@ -90,7 +91,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     ),
                     const SizedBox(height: 12),
                     _StatCard(
-                      title: 'Average List Size',
+                      title: AppLocalizations.of(context)!.averageListSize,
                       value: _averageListSize.toStringAsFixed(1),
                       icon: Icons.analytics,
                       color: theme.colorScheme.tertiary,
@@ -100,7 +101,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
                     // Most Bought Items
                     Text(
-                      'Most Bought Items',
+                      AppLocalizations.of(context)!.mostBoughtItems,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -111,7 +112,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Center(
                           child: Text(
-                            'No items yet',
+                            AppLocalizations.of(context)!.noItemsYet,
                             style: TextStyle(
                               color: theme.colorScheme.onSurface.withOpacity(0.5),
                             ),
@@ -133,7 +134,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
                     // Shopping Frequency
                     Text(
-                      'Shopping Frequency (Last 30 Days)',
+                      '${AppLocalizations.of(context)!.shoppingFrequency} (${AppLocalizations.of(context)!.last30Days})',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -144,7 +145,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Center(
                           child: Text(
-                            'No data yet',
+                            AppLocalizations.of(context)!.noDataYet,
                             style: TextStyle(
                               color: theme.colorScheme.onSurface.withOpacity(0.5),
                             ),
@@ -312,7 +313,7 @@ class _MostBoughtItemCard extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          'Added $count time${count > 1 ? 's' : ''} • Total quantity: $totalQuantity',
+          '${AppLocalizations.of(context)!.addedTimes} $count ${AppLocalizations.of(context)!.totalQuantity}: $totalQuantity',
           style: theme.textTheme.bodySmall,
         ),
         trailing: Icon(

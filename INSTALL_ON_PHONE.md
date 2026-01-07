@@ -26,15 +26,32 @@ ADB comes with Flutter, but you need to make sure it's accessible:
    - If you see "adb is not recognized", continue to step 0.2
 
 2. **If ADB is not found, add it to PATH:**
-   - ADB is located in your Android SDK folder: `D:\AndroidSDK\platform-tools\`
-   - Add this to your Windows PATH:
-     - Press `Win + X` → **System** → **Advanced system settings**
-     - Click **Environment Variables**
-     - Under "User variables", find **Path** and click **Edit**
-     - Click **New** and add: `D:\AndroidSDK\platform-tools`
-     - Click **OK** on all dialogs
-     - **Close and reopen** Command Prompt/PowerShell
-     - Test again: `adb version`
+
+   **Method A: Quick PowerShell Method (Recommended)**
+   - Open PowerShell as Administrator:
+     - Press `Win + X`
+     - Click **"Windows PowerShell (Admin)"** or **"Terminal (Admin)"**
+     - Click **"Yes"** when asked for permission
+   - Copy and paste this command:
+     ```powershell
+     [Environment]::SetEnvironmentVariable("Path", $env:Path + ";D:\AndroidSDK\platform-tools", "User")
+     ```
+   - Press Enter
+   - **Close this PowerShell window completely**
+   - Open a **new** PowerShell window (doesn't need admin)
+   - Test: `adb version`
+
+   **Method B: Manual GUI Method**
+   - Press `Win + X` → **System** → **Advanced system settings**
+   - Click **Environment Variables**
+   - Under "User variables", find **Path** and click **Edit**
+   - Click **New** and add: `D:\AndroidSDK\platform-tools`
+   - Click **OK** on all dialogs
+   - **Close ALL PowerShell/Command Prompt windows**
+   - Open a **new** PowerShell window
+   - Test again: `adb version`
+
+   **Note:** If it still doesn't work after adding to PATH, restart your computer.
 
 ### 0.2 Install USB Drivers (if needed)
 

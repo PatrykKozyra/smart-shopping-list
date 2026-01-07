@@ -25,4 +25,12 @@ class PreferencesService {
   Future<void> setAutoMoveCheckedItems(bool value) async {
     await _prefs?.setBool('auto_move_checked_items', value);
   }
+
+  String? getLanguage() {
+    return _prefs?.getString('selected_language');
+  }
+
+  Future<void> setLanguage(String languageCode) async {
+    await _prefs?.setString('selected_language', languageCode);
+  }
 }
